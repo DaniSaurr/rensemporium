@@ -1,0 +1,13 @@
+title = "seavland"
+year = "2026"
+updated = "2026-11-21"
+made_with = ["godot"]
+lead = true
+blurb = ""
+caption = ""
+thumb = "look-today.jpg"
+hero = { type = "image", src = "look-today.jpg", alt = "a beach standoff from above: blue-capped clay riflemen and olive tanks on the sand facing coral shrimp, crabs and a manta ray in the shallows, a gunboat and a shipyard between them" }
+ai = [ { tool = "claude", models = ["opus 5.5"] } ]
+facts = [["status", "in progress, playtesting"], ["plays on", "windows"]]
+credits = ["clay shape ideas from SyntaxSplat (iamvillain) and Ink Studio (siliconjungle), both MIT"]
+tags = ["in progress"]

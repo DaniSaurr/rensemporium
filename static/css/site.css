@@ -245,6 +245,9 @@ img, video { max-width: 100%; height: auto; display: block; }
 .prose p { margin: 0 0 1em; }
 .prose figure { margin: 24px 0; }
 .prose figcaption { font-size: 13px; color: var(--ink-soft); margin-top: 6px; text-align: center; }
+.prose blockquote { margin: 18px 0; padding: 10px 16px; border-left: 4px solid var(--salmon); background: var(--paper); border-radius: 0 12px 12px 0; font: 19px/1.35 var(--dani); }
+.prose blockquote p { margin: 0 0 0.5em; }
+.prose blockquote p:last-child { margin-bottom: 0; }
 
 .strip {
   max-width: var(--wide);

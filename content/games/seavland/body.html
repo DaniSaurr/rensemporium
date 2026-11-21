@@ -1,0 +1,143 @@
+<h2>the idea</h2>
+<p>It started with a thread about people making simple 3D games out of "gaussian splats". Digging into it, most of them were really signed distance fields, shapes described by maths instead of meshes, drawn as clouds of points. The results looked soft and handmade, and that made me think of something older.</p>
+<blockquote><p>after seeing the visuals produced by this technique, i had the thought that it might work for an RTS style game like the old red alert or command and conquer games</p></blockquote>
+<blockquote><p>hm, would rendering sdfs without the splats be more efficient. and we can just use our own custom shaders?</p></blockquote>
+<p>So no splats. Every unit and building is a little set of SDF parts blended together in a custom shader, and pushed further towards goo.</p>
+<blockquote><p>we could have them look more gooey and clay like and lean in the SDF direction</p></blockquote>
+<p>Two open-source projects were the reference for building the shapes: SyntaxSplat, for its parent and child rigs of primitives, and Ink Studio, for its joins, warps and palette ramps. The first thing on screen was a few clay crabs fighting a few clay tanks on a beach, seen through the game's pixel filter.</p>
+<figure><img src="first-frame.png" style="image-rendering: pixelated" alt="a low-resolution frame of purple and coral clay crabs fighting olive tanks and blue-capped soldiers on a pale beach, green selection rings around them"><figcaption>the first frame, through the pixel pass</figcaption></figure>
+
+<h2>two factions</h2>
+<p>What I love about RTS games is how a match grows.</p>
+<blockquote><p>i think where RTS games shine is their unit variety and progression. starting with a few scouts coming out of a barracks and then 20 minutes later after upgrading your base to add new buildings that power them up you can build a troop carrier for your armoured rocket powered marines and back them up with walking spider mechs and fight the alien incoming invasion.</p></blockquote>
+<p>The invaders would come from the sea: semi-aquatic monsters crawling out of the ocean, Pacific Rim style, or like the dolphins in that Simpsons episode, or South Park's crab people. Both sides had to be playable and share the same basic rules. On the human side I already had ideas for how they'd get into the water.</p>
+<blockquote><p>the human GDI esque faction could upgrade to boat and you could scout the sea with them and drop charges or lay mines. or we could upgrade our units to wear bulky diving suits and scuba gear with oxygen tubes everywhere and sealed water tight vehicles amphibian style</p></blockquote>
+<blockquote><p>the sea faction would have more organic bases with barnacles and anemones and corral</p></blockquote>
+<p>They became Coastal Command, prefab bases with hazard stripes and pipes, and the Brine, bases grown out of coral and barnacles that hatch their armies from eggs.</p>
+
+<h2>on paper first</h2>
+<blockquote><p>let's create all the units and resources on paper first, in a spreadsheet so we can hash out the details before building</p></blockquote>
+<p>The spreadsheet came first and it's still where the numbers live: 32 units, 32 buildings, the upgrades, the maps, the AI personalities and the difficulties. The game reads its stats straight out of CSV files exported from it, so a balance change starts in the sheet.</p>
+<p>A few decisions came out of those first hours. There's no campaign. It's skirmish only, the way I played the C&amp;C games as a kid.</p>
+<blockquote><p>as a kid i loved the skirmish modes of the c&amp;c games, how i could set the difficulty and play style of the enemy. i loved to set it to turtle so i could spend a while base building before i attacked</p></blockquote>
+<p>The ground is terraced, whole layers stacked like contour lines, which I took from Godus. And each side had its own way of playing.</p>
+<blockquote><p>i think human side should play like terran, and the sea side should play like zerg. with both sides taking inspiration from protoss in some ways like instead of a psychic communal link we have the oxygen reach and slime reach. so its like the sea plays like zerg under water but protoss on land. and the land plays like terran on land but protoss underwater. does that make sense?</p><p>i don't want to straight rip off starcraft or anything, these are just metaphors</p></blockquote>
+<p>So Coastal queues units one at a time, the Brine's buildings fill up with eggs you hatch whenever you like, and both sides get a leash in the other side's element: Oxygen for Coastal in the water, Moisture for the Brine on land.</p>
+
+<h2>rock, paper, scissors</h2>
+<blockquote><p>hm i was trying to work out a kind of rock paper scissors system with each faction having access to different kinds of units so the player has to react to the choice of what the army their opponent has is made up of</p></blockquote>
+<p>I drew a diagram of the first version and saw it was lopsided.</p>
+<blockquote><p>after making my diagram i noticed the sides are uneven, i hoped you'd point it out</p></blockquote>
+<blockquote><p>i don't know if i like it. it feels unbalanced. try coming up with a different solution from scratch</p></blockquote>
+<p>The version that stuck has five classes in a ring: Swarm, Artillery, Armor, Gunline and Raiders. Each one beats two of the others and loses to the other two, dealing 30% more or 20% less. The Brine get Swarm, Armor and Raiders, Coastal get Gunline, Artillery and Raiders, so both sides share Raiders and each has two of its own. Whatever the other side builds, you always have something that beats it.</p>
+
+<h2>clay in the engine</h2>
+<p>The game is in Godot. Each unit is a box that never gets drawn itself: inside it a shader marches rays through the SDF shape, works out where the clay surface is, and writes real depth, so the clay takes Godot's lights and shadows like anything else. Parts melt into each other with smooth blends. Fingerprint-sized lumps on the surface get re-rolled twelve times a second, which gives it a stop-motion boil. Units squash when they stop and stretch when they set off, melt when they die, and buildings rise out of the ground as they're built.</p>
+<figure><img src="first-terraces.jpg" alt="tanks and riflemen on terraced green hills facing crabs and squid across a sandy shore and a shallow shelf"><figcaption>the first terraced map, before every unit had its own sculpt</figcaption></figure>
+<p>Raymarching every unit every frame is expensive, so a stress test went in early. Three hundred units on screen showed where the time went, and the shader learned to stop marching once it's within about a pixel of the surface and to use fewer steps for shadows.</p>
+<figure><img src="stress-300.jpg" alt="a crowded mass of tanks, riflemen, crabs and squid all over the terraces"><figcaption>the stress test with 300 units</figcaption></figure>
+
+<h2>five milestones</h2>
+<p>The game came together in five steps on the first day: combat with stats from the sheet, then Brineglass, the crystal everything is paid for in, then buildings and production, then the tide, and last an AI opponent with victory and defeat.</p>
+<p>The tide is the heart of it. Sea level rises and falls on a three-minute cycle. Coastal units out in the water lose their Oxygen, and Brine units up on land dry out. For a while I wasn't sure whether that leash should also act as a shield that soaks up damage. I went with a timer only, never armour.</p>
+
+<h2>the first playtest</h2>
+<blockquote><p>game is tense and i'm losing. but the enemy is not pressing its advantage. they're just pinging away at me even though i have no units and they have loads</p></blockquote>
+<p>The AI learned to push home when it was winning. The bigger problem was that everything was built from the same few shapes.</p>
+<blockquote><p>nice! since units are hard to tell apart right now its kind of tough to tell dredgers from tanks.</p></blockquote>
+<p>So every tier-1 unit got its own sculpt: a spotter with oversized binoculars, a rifleman with a stubby rifle, an engineer with a wrench as big as its arm, a hopper truck for the dredger, a hermit crab under a crystal-crusted shell, a jelly with dangling feeders, a long toothy barracuda. Then every building got one too.</p>
+<figure><img src="unit-lineup.jpg" alt="a row of distinct clay units on grass: Coastal soldiers, an engineer and a tank, a hermit crab under a big shell, a jellyfish drone, crabs and a barracuda"><figcaption>the tier-1 lineup</figcaption></figure>
+<figure><img src="coastal-buildings.jpg" alt="Coastal buildings in a row: a striped HQ, a generator drum, a supply crate stack, a refinery with a chimney and hopper, a quonset barracks and a garage with a crane"><figcaption>Coastal Command</figcaption></figure>
+<figure><img src="brine-buildings.jpg" alt="Brine buildings on a grey seabed: a coral mound crowned with purple tentacles, a bubbling vent, an egg cup, a ring of polyps, a cave mouth, an arch of kelp and a rock pool"><figcaption>the Brine</figcaption></figure>
+<p>Some bugs only showed up in play.</p>
+<blockquote><p>little problem. also i forgot to make a dredger and now my econ is stalled</p></blockquote>
+<p>That one became a rule: the HQ can always make a gatherer, so losing your economy doesn't mean losing the game.</p>
+
+<h2>the wish-list</h2>
+<p>From then on I'd play a match, send a list of what bugged me, and come back to it fixed. A lot of what makes it feel like an RTS came from those lists.</p>
+<blockquote><p>oh and i'd like a red reticle to appear when i click on an enemy, not hover, just click, as a "confirmed target" type feedback. so i know my guy is being sent to do the job i'm telling him and not just moving. we could have a green reticle appear on click for a confirmed movement. then holding shift and clicking can define a longer pathed movement</p></blockquote>
+<figure><img src="reticles.jpg" alt="a red targeting reticle round an enemy crab and a green ring where a move was ordered, the barracks build bar along the bottom"><figcaption>attack and move reticles</figcaption></figure>
+<p>Others: turret range rings while placing, a description box for everything in the build menu, a queue panel on the right, buildings that sit flush against each other, building only from the HQ, a rally flag for each building and a chosen drop-off for each gatherer, health bars, and a pause menu with restart.</p>
+<blockquote><p>my HQ was destroyed and yet i live</p></blockquote>
+<p>That opened up what losing should mean. Engineers can found a new HQ anywhere, so the rule became:</p>
+<blockquote><p>if you have no barracks, no engineer, and no HQ, you're in an unrecoverable situation. so even if you have some other buildings left, you still are defeated</p></blockquote>
+<blockquote><p>remove regrowth, and let it stall out. if both sides have no damaging units, and not enough money on the map to make any, then its a draw.</p></blockquote>
+<p>Fields don't grow back. A spent field leaves a crater, and clicking a field shows how much is left.</p>
+<figure><img src="crater.jpg" alt="a dark crater in the grass where a crystal field used to be, the info panel reading Brineglass field 2320 / 4000 left"><figcaption>a spent field</figcaption></figure>
+<blockquote><p>power warning is still too easy to ignore we should also grey out buildings . area we can build on should overlap and combine into the resultant shape instead of being a bunch of seperate circles</p></blockquote>
+<figure><img src="build-area.jpg" alt="a Coastal base from above, two unpowered buildings greyed out, a single merged outline around the base showing where you can build, a low power warning at the top"><figcaption>greyed-out buildings and one merged build area</figcaption></figure>
+
+<h2>three bands</h2>
+<p>After a few wins against the sea folk, the tide was the thing I didn't like.</p>
+<blockquote><p>one thing though, the tide mechanic is a little frustrating especially when i have no units that can swim at all. i know that's kind of the point but on such a small map it feels like a handicap towards the ocean than a real mechanic</p></blockquote>
+<p>The fix was to rebuild the whole game around the coast.</p>
+<blockquote><p>i think the beach should be buildable at low/high tide but buildings that are meant for water/land get dried out/flooded and become broken down and easy to destroy during the off tide. making it a risky endeavour. the three bands should be central to the design. cc can access beach and land at all times, but not deep until upgraded. and vice versa. being on the beach during the off tide should only be giving your units debuffs. beach resource for stronger units is a good idea too.</p><p>with this new system in place, our maps could be set along a longer coastline than we currently have. so you could be losing ground in the north but winning in the south and have to set up defences in the deep when you're playing as CC so your secondary bases don't get flanked.</p></blockquote>
+<p>Every map is now three bands: land, a beach and the deep. Each side owns one band and the beach is no-man's land. At low tide the whole beach is dry and it's Coastal's. At high tide it's all under water and it's the Brine's. In between, the lower half is wet and the fight is over the waterline. Standing on the beach at your bad tide only slows you and weakens your shots, and nothing drowns. Buildings on the beach stop working and take double damage during their off tide.</p>
+<p>A straight line down the middle could get boring, so the beach keeps the same width everywhere but runs along a curve.</p>
+<blockquote><p>i think keeping the beach the same width but along a curve could give us lots of strategic options for variety</p></blockquote>
+<p>That gives six coastlines: straight, a gentle curve, a bay, a peninsula, a winding coast and a random one each game. Where the coast bulges out to sea, Coastal gets a salient. Where it bends inland, the Brine do.</p>
+<figure><img src="bay-narrow.jpg" alt="a tall narrow map from above: green hills on the left, a curving tan beach, the deep on the right"><figcaption>the bay, on the first long-coast map</figcaption></figure>
+<figure><img src="beach-dry.jpg" alt="a depot and a rifleman on dry sand, a warning at the top that the tide is coming in"><figcaption>low tide</figcaption></figure>
+<figure><img src="beach-flooded.jpg" alt="the same depot under water, tinted blue, the panel reading flooded: not working, takes double damage"><figcaption>high tide: the depot floods</figcaption></figure>
+<figure><img src="beach-battle.jpg" alt="Coastal riflemen and tanks holding a crystal field on the beach against a line of shrimp and crabs coming out of the water"><figcaption>fighting over a field on the beach</figcaption></figure>
+
+<h2>pearl</h2>
+<p>The beach got its own resource. Pearl beds only sit on the beach, mostly in the middle of it, so either side has to cross half the beach at its bad tide to reach them. Pearl pays for stronger units, crossing upgrades and outposts. Walking a gatherer out to the Pearl with an escort is meant to be the heartbeat of the mid-game, and raiders exist to hunt those trips.</p>
+<figure><img src="pearl-bed.jpg" alt="a cluster of open pink clam shells holding pearls on the wet half of the beach"><figcaption>a Pearl bed</figcaption></figure>
+
+<h2>supply lines and walls</h2>
+<blockquote><p>i think eventually we could even have the ability to build walls or lines of pipes across the beach as like a supply line thing feeding bases and keeping them alive during off-tide</p></blockquote>
+<p>Coastal drag pump lines out from a Pump Station, and the Brine dig glowing brine channels from a Tide Pool. A beach building on an unbroken line never floods or dries out. Units walk over the lines, so they're cheap to raid: break one segment and everything past it is cut off. Sea walls and coral walls are the opposite, they block movement and shape the beach.</p>
+<figure><img src="supply-line.jpg" alt="a grey pump line on striped clamps running from a pump house on the grass across the beach to a supply depot"><figcaption>a pump line keeping a beach depot dry</figcaption></figure>
+
+<h2>crossing and outposts</h2>
+<p>Getting into the other side's home band takes upgrades. Dive Suits and Sealed Hulls take Coastal infantry and vehicles into the deep, and Land Legs and Amphibious Shells bring the Brine ashore. Units across the line are on their leash, which refills near your outposts and supply lines. The setup screen has a Borders option. Hard borders stop units at the edge until they have their upgrade. Soft borders, the default until the AI handles crossings well, let anyone in on the leash.</p>
+<p>The crossing upgrades used to come from a building of their own, the Dive Dock, with a Shore Hatchery for the Brine.</p>
+<figure><img src="dive-dock.jpg" alt="a dark hut on a hazard-striped slab with a crane holding a brass diving bell over a slipway"><figcaption>the Dive Dock, since cut</figcaption></figure>
+<p>Outposts are HQs in the enemy's band: the Seabase on the seabed for Coastal, the Shore Nest on land for the Brine. Each has its own build menu and drop-off, and refills the leash around it.</p>
+<figure><img src="seabase.jpg" alt="a pressurised dome with portholes and a beacon mast on a striped pad on the seabed"><figcaption>a Seabase</figcaption></figure>
+
+<h2>starting far apart</h2>
+<blockquote><p>i think the maps don't make much sense with the starting positions as they are. i think one faction should start in the farthest but fairest location from the other</p></blockquote>
+<p>Now the HQs start at opposite ends of the coast and in opposite bands, and which end each side gets is random. The fields are mirrored point for point, so every Coastal field on land has a Brine field at the matching spot in the deep.</p>
+<blockquote><p>i want map previews on the start screen</p></blockquote>
+<figure><img src="setup-preview.jpg" alt="the skirmish setup screen with coastline, side, opponent style, difficulty, money, peace time and borders, and a top-down preview of the coast with both HQs and every field"><figcaption>the setup screen and its preview</figcaption></figure>
+<blockquote><p>one win one loss on random coast and i'm having a good time 🙂</p></blockquote>
+<blockquote><p>i think the factions should have more room in their own territory, like, double the land width and ocean width, and place the HQs close to the far edges of the map</p></blockquote>
+<p>The map is now 134 across: 62 of land, the 10-wide beach and 62 of deep. The HQs sit about eight from their outer edges, about 155 apart.</p>
+<figure><img src="winding-wide.jpg" alt="the winding coast map from above: a wide band of green hills, a snaking beach, a wide band of deep sea, and the minimap in the corner"><figcaption>the winding coast at the new width</figcaption></figure>
+<p>Around here I also asked for less testing between changes. The maps and balance are still moving, so long AI-against-AI test runs were mostly wasted time.</p>
+
+<h2>the navy</h2>
+<p>Back in the spreadsheet, a few designed units still had no way into the game. Asking what a Dive Dock was for, compared with a Shipyard, settled something.</p>
+<blockquote><p>hm i don't think dive dock makes sense to be a building anymore since it's just upgrading existing buildings and not doing it's own thing. what do you think</p></blockquote>
+<blockquote><p>i was thinking of making shipyard the gate to the sea and moving dive dock's upgrades onto it like you said. let's rework the brine side to make it match</p></blockquote>
+<p>Each side's beach building is now its gate to the other band. The Shipyard builds boats, researches Dive Suits and Sealed Hulls and unlocks the Seabase. The Current Gate hatches swimmers, researches Land Legs and Amphibious Shells and unlocks the Shore Nest.</p>
+<p>That meant three ways of moving. Walkers cross with their upgrade. Swimmers never leave the water and wriggle back if the tide strands them. Boats sail the deep freely, with no upgrade and no Oxygen to run out of, and run aground on dry sand at low tide.</p>
+<figure><img src="patrol-boat.jpg" alt="a little clay gunboat with a white wheelhouse floating beside a shipyard, a barracuda nearby in the shallows"><figcaption>the first Patrol Boat</figcaption></figure>
+<p>Transports only make you faster: passengers can only get off where they could have walked. For losing one, I picked:</p>
+<blockquote><p>die by default. "escape hatch" upgrade lets them survive at 50%</p></blockquote>
+<figure><img src="transports.jpg" alt="a puffy six-wheeled armoured carrier with a roof gun beside a wide coral manta ray with violet patches"><figcaption>the Troop Carrier and the Manta Ferry</figcaption></figure>
+<p>Mines are hidden. The question was how anyone finds them.</p>
+<blockquote><p>builders and engineers sniff them out and will prioritise disarming them harmlessly. otherwise they shimmer when first coming within range of any unit.</p></blockquote>
+<figure><img src="mines.jpg" alt="a barge with a rack of spiky mines beside a spiny pufferfish, a horned sea mine and a spiny pod between them"><figcaption>the Minelayer, the Spore Puffer and what they lay</figcaption></figure>
+<p>Last came the Sonar Station and Echo Coral, which find mines from a distance, the Depth-charge Frigate, which splashes damage and hits swimmers harder, and the Breach Leaper, a grouper that drags boats under and pins them.</p>
+<figure><img src="hunters.jpg" alt="a sonar dish on a hut, a tall coral tuning fork, a long grey frigate with barrel racks and a plated grouper with a tentacled jaw"><figcaption>detectors and boat hunters</figcaption></figure>
+
+<h2>clicking on things</h2>
+<blockquote><p>one small annoying thing. the hitbox for clicking on buildings is smaller than the model so it's not always the easiest thing to click on.</p></blockquote>
+<p>Clicks were tested against a fixed-size circle on the screen, so the target didn't grow when I zoomed in. Now a click checks a ray against a box around each building's footprint, up to about its height, and picks the closest building.</p>
+
+<h2>where the look goes next</h2>
+<p>Next was research into where the visuals could go. A test mode in the game freezes one beach standoff at mid tide and renders it seven ways, using only lighting, camera focus and one full-screen filter.</p>
+<figure><img src="look-today.jpg" alt="the standoff in the current look"><figcaption>as it is</figcaption></figure>
+<figure><img src="look-stopmotion.jpg" alt="the same scene in warm low sunlight with long shadows, grain and a soft focus band"><figcaption>stop-motion diorama</figcaption></figure>
+<figure><img src="look-toon.jpg" alt="the same scene with banded flat light and dark ink outlines round every unit and building"><figcaption>ink and toon</figcaption></figure>
+<figure><img src="look-pixel.png" style="image-rendering: pixelated" alt="the same scene as chunky pixel art with outlines and dither"><figcaption>pixel diorama</figcaption></figure>
+<figure><img src="look-painted.jpg" alt="the same scene flattened into soft painted patches on a paper-coloured haze"><figcaption>painted</figcaption></figure>
+<figure><img src="look-night.jpg" alt="the same scene at night, Coastal lights glowing blue-white and Brine creatures glowing pink, the sea ink-dark"><figcaption>bioluminescent night</figcaption></figure>
+<figure><img src="look-tabletop.jpg" alt="the same scene from low and close, with strong blur above and below a sharp band, like miniatures on a table"><figcaption>tabletop miniatures</figcaption></figure>
+<p>The leading idea is to lean into the stop-motion look, borrow ink outlines so units stand out from the sand, and keep night and tabletop for special modes.</p>
+
+<h2>where it is</h2>
+<p>After four days: two playable factions, 24 of the 32 designed units and most of the buildings in the game, six coastlines, the tide, Pearl, supply lines, crossings, outposts, a navy, transports and mines, and an AI with six play styles and four difficulties. Tier 3 and 4 are still on paper: the mechs, the Long Tom, the giant crabs and the two super units, the Titan Walker and the Leviathan. Next is teaching the AI to fight over the beach, escort its Pearl and use crossings, and then making hard borders the default.</p>
