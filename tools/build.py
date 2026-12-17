@@ -167,6 +167,8 @@ def load_piece(folder, branch_key):
         p["body"] = p["body"].replace("<!--draft-->", '<div class="draft-note">').replace("<!--/draft-->", "</div>")
     else:
         p["body"] = re.sub(r"<!--draft-->.*?<!--/draft-->", "", p["body"], flags=re.S)
+    # pictures in the text load only as they're scrolled near
+    p["body"] = re.sub(r"<img (?![^>]*\bloading=)", '<img loading="lazy" decoding="async" ', p["body"])
     p["src"] = folder
     return p
 

@@ -6,7 +6,7 @@ lead = true
 order = 1
 blurb = ""
 thumb = "room-lit.jpg"
-hero = { type = "image", src = "room-alive.gif", alt = "a voxel crypt lit magenta, two masks circling in the middle while candles flicker" }
+hero = { type = "video", src = "room-alive.mp4", poster = "room-lit.jpg", alt = "a voxel crypt lit magenta, two masks circling in the middle while candles flicker" }
 ai = [ { tool = "claude", models = ["opus 5.5"] } ]
 credits = ["sprites drafted with retro diffusion", "models stored in kenney shape's .kenshape format"]
 tags = ["in progress"]
